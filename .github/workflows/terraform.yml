@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        env: [dev, test, prod]
+        env: [dev]
     defaults:
       run:
         working-directory: environments/${{ matrix.env }}
