@@ -51,3 +51,5 @@ Single NAT = not AZ-resilient for egress (accepted trade-off). RDS is single-AZ 
 Region us-east-1 (lab restriction). IAM roles cannot be created in the lab, so instances use the pre-existing `LabInstanceProfile`; on a normal account the security module would create a least-privilege role (SSM only). Credentials expire with the lab session.
 
 Pipeline test.
+
+Pipeline test.
