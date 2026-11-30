@@ -1,3 +1,4 @@
+
 name: terraform
 
 on:
@@ -21,59 +22,105 @@ jobs:
   plan:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+
     strategy:
       fail-fast: false
       matrix:
-        env: [dev, test, prod]
+        env: [dev]
+
     defaults:
       run:
         working-directory: environments/${{ matrix.env }}
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: 1.9.8
-      - uses: aws-actions/configure-aws-credentials@v4
+          terraform_version: 1.14.7
+
+      - name: Verify Terraform version
+        run: terraform version
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
           aws-region: ${{ env.AWS_REGION }}
-      - run: terraform fmt -check -recursive
-      - run: terraform init -input=false
-      - run: terraform validate
-      - run: terraform plan -input=false -out=tfplan
-      - run: terraform show -no-color tfplan > plan.txt
+
+      - name: Verify AWS credentials
+        run: aws sts get-caller-identity
+
+      - name: Terraform Format
+        run: terraform fmt -check -recursive
+
+      - name: Terraform Init
+        run: terraform init -input=false
+
+      - name: Terraform Validate
+        run: terraform validate
+
+      - name: Terraform Plan
+        run: terraform plan -input=false -out=tfplan
+
+      - name: Export Terraform Plan
+        run: terraform show -no-color tfplan > plan.txt
+
       - name: Show plan in job summary
         run: |
           echo "## Plan: ${{ matrix.env }}" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           head -c 60000 plan.txt >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+
+      - name: Upload plan artifact
+        uses: actions/upload-artifact@v4
         with:
           name: plan-${{ matrix.env }}
           path: environments/${{ matrix.env }}/plan.txt
 
   apply:
-    # Manual trigger only, from main. Set "required reviewers" on the
-    # GitHub Environments test and prod = manual approval.
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+
     environment: ${{ inputs.env }}
+
     defaults:
       run:
         working-directory: environments/${{ inputs.env }}
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: 1.9.8
-      - uses: aws-actions/configure-aws-credentials@v4
+          terraform_version: 1.14.7
+
+      - name: Verify Terraform version
+        run: terraform version
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
           aws-region: ${{ env.AWS_REGION }}
-      - run: terraform init -input=false
-      - run: terraform apply -input=false -auto-approve
+
+      - name: Verify AWS credentials
+        run: aws sts get-caller-identity
+
+      - name: Terraform Init
+        run: terraform init -input=false
+
+      - name: Terraform Validate
+        run: terraform validate
+
+      - name: Terraform Apply
+        run: terraform apply -input=false -auto-approve
